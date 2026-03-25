@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BrainTax — Replace Doomscroll with Focus</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@300;400;500&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0f;
+  --surface: #111118;
+  --surface2: #1a1a24;
+  --border: #2a2a38;
+  --accent: #c8f060;
+  --accent2: #60d4f0;
+  --accent3: #f06080;
+  --text: #e8e8f0;
+  --muted: #6a6a88;
+  --font-display: 'Syne', sans-serif;
+  --font-body: 'DM Sans', sans-serif;
+  --font-mono: 'DM Mono', monospace;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { background: var(--bg); color: var(--text); font-family: var(--font-body); min-height: 100vh; overflow-x: hidden; }
+/* ── PAGE SYSTEM ── */
+.page { display: none; min-height: 100vh; }
+.page.active { display: flex; flex-direction: column; }
+/* ── NOISE OVERLAY ── */
+body::before { content: ''; position: fixed; inset: 0; z-index: 0; background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E"); pointer-events: none; }
+/* ── LANDING ── */
+#landing { align-items: center; justify-content: center; text-align: center; padding: 2rem; position: relative; }
+.glow-orb { position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.15; pointer-events: none; }
+.orb1 { width: 500px; height: 500px; background: var(--accent); top: -100px; left: -150px; }
+.orb2 { width: 400px; height: 400px; background: var(--accent2); bottom: -100px; right: -100px; }
+.landing-content { position: relative; z-index: 1; max-width: 640px; }
+.logo-mark { display: inline-flex; align-items: center; gap: 10px; background: var(--surface2); border: 1px solid var(--border); padding: 8px 16px; border-radius: 100px; font-family: var(--font-mono); font-size: 12px; letter-spacing: 2px; color: var(--accent); margin-bottom: 3rem; text-transform: uppercase; }
+.logo-dot { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.8)} }
+h1.hero { font-family: var(--font-display); font-size: clamp(3rem, 8vw, 5.5rem); font-weight: 800; line-height: 1.05; letter-spacing: -2px; margin-bottom: 1.5rem; }
+h1.hero span { color: var(--accent); }
+.hero-sub { font-size: 1.1rem; color: var(--muted); line-height: 1.7; margin-bottom: 3rem; font-weight: 300; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 14px 28px; border-radius: 12px; font-family: var(--font-display); font-size: 15px; font-weight: 700; cursor: pointer; border: none; transition: all 0.2s; text-decoration: none; letter-spacing: 0.5px; }
+.btn-primary { background: var(--accent); color: #0a0a0f; }
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(200,240,96,0.3); }
+.btn-secondary { background: transparent; color: var(--text); border: 1px solid var(--border); }
+.btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+.btn-group { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.stats-row { display: flex; gap: 2rem; justify-content: center; margin-top: 4rem; flex-wrap: wrap; }
+.stat { text-align: center; }
+.stat-num { font-family: var(--font-display); font-size: 2rem; font-weight: 800; color: var(--accent); }
+.stat-lbl { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
+/* ── ONBOARDING ── */
+#onboarding { align-items: center; justify-content: center; padding: 2rem; position: relative; }
+.onboard-card { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 3rem; max-width: 540px; width: 100%; position: relative; z-index: 1; }
+.step-indicator { display: flex; gap: 8px; margin-bottom: 2.5rem; }
+.step-dot { height: 4px; border-radius: 4px; background: var(--border); flex: 1; transition: background 0.3s; }
+.step-dot.done { background: var(--accent); }
+.step-dot.active { background: var(--accent2); }
+.step { display: none; }
+.step.active { display: block; }
+.step-label { font-family: var(--font-mono); font-size: 11px; color: var(--accent2); letter-spacing: 2px; text-transform: uppercase; margin-bottom: 0.5rem; }
+.step h2 { font-family: var(--font-display); font-size: 1.8rem; font-weight: 700; margin-bottom: 0.75rem; }
+.step p { color: var(--muted); font-size: 0.95rem; line-height: 1.6; margin-bottom: 1.75rem; }
+.form-group { margin-bottom: 1.25rem; }
+.form-label { display: block; font-size: 13px; font-weight: 500; color: var(--muted); margin-bottom: 8px; letter-spacing: 0.5px; }
+.form-input { width: 100%; padding: 12px 16px; background: var(--surface2); border: 1px solid var(--border); border-radius: 10px; color: var(--text); font-family: var(--font-body); font-size: 15px; transition: border-color 0.2s; outline: none; }
+.form-input:focus { border-color: var(--accent2); }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { padding: 8px 16px; border-radius: 100px; border: 1px solid var(--border); background: var(--surface2); color: var(--muted); font-size: 13px; cursor: pointer; transition: all 0.2s; user-select: none; }
+.chip.selected { border-color: var(--accent); color: var(--accent); background: rgba(200,240,96,0.08); }
+.range-wrapper { position: relative; }
+.form-range { width: 100%; accent-color: var(--accent); height: 6px; cursor: pointer; }
+.range-val { font-family: var(--font-mono); font-size: 1.8rem; color: var(--accent); font-weight: 500; text-align: center; margin-bottom: 8px; }
+.app-toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.app-toggle { display: flex; align-items: center; gap: 10px; background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; cursor: pointer; transition: all 0.2s; user-select: none; }
+.app-toggle.on { border-color: var(--accent3); background: rgba(240,96,128,0.07); }
+.app-icon { font-size: 20px; }
+.app-name { font-size: 14px; font-weight: 500; }
+.toggle-dot { width: 20px; height: 12px; border-radius: 6px; background: var(--border); margin-left: auto; transition: background 0.2s; }
+.app-toggle.on .toggle-dot { background: var(--accent3); }
+.step-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 2rem; }
+/* ── MAIN DASHBOARD ── */
+#dashboard { flex-direction: column; }
+.topbar { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.5rem; background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 100; }
+.topbar-logo { font-family: var(--font-display); font-size: 1.3rem; font-weight: 800; color: var(--accent); letter-spacing: -0.5px; }
+.topbar-user { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--muted); }
+.avatar { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--accent), var(--accent2)); display: flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 13px; font-weight: 700; color: #0a0a0f; }
+.nav-tabs { display: flex; background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 1.5rem; gap: 2px; overflow-x: auto; }
+.nav-tab { padding: 14px 20px; cursor: pointer; font-size: 13px; font-weight: 500; color: var(--muted); border-bottom: 2px solid transparent; transition: all 0.2s; white-space: nowrap; display: flex; align-items: center; gap: 7px; }
+.nav-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.dash-content { padding: 1.5rem; flex: 1; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+/* OVERVIEW TAB */
+.overview-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.25rem; }
+.stat-card-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--muted); margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+.stat-card-value { font-family: var(--font-display); font-size: 2.2rem; font-weight: 800; line-height: 1; }
+.stat-card-sub { font-size: 12px; color: var(--muted); margin-top: 6px; }
+.text-accent { color: var(--accent); }
+.text-accent2 { color: var(--accent2); }
+.text-accent3 { color: var(--accent3); }
+.section-title { font-family: var(--font-display); font-size: 1rem; font-weight: 700; margin-bottom: 1rem; color: var(--text); display: flex; align-items: center; gap: 8px; }
+.app-usage-list { display: flex; flex-direction: column; gap: 10px; }
+.app-usage-item { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; display: flex; align-items: center; gap: 14px; }
+.app-usage-icon { font-size: 22px; }
+.app-usage-info { flex: 1; }
+.app-usage-name { font-size: 14px; font-weight: 500; }
+.app-usage-bar-wrap { width: 100%; height: 6px; background: var(--surface2); border-radius: 3px; margin-top: 6px; overflow: hidden; }
+.app-usage-bar { height: 100%; border-radius: 3px; transition: width 1s ease; }
+.app-usage-time { font-family: var(--font-mono); font-size: 12px; color: var(--muted); white-space: nowrap; }
+/* CARBON TAB */
+.carbon-hero { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 2rem; text-align: center; margin-bottom: 1.5rem; }
+.carbon-num { font-family: var(--font-display); font-size: 4rem; font-weight: 800; color: var(--accent); line-height: 1; }
+.carbon-unit { font-size: 14px; color: var(--muted); margin-top: 4px; }
+.carbon-compare { display: flex; gap: 1rem; margin-top: 1.5rem; flex-wrap: wrap; }
+.carbon-compare-item { flex: 1; min-width: 140px; background: var(--surface2); border-radius: 12px; padding: 14px; text-align: center; }
+.carbon-compare-item .val { font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; color: var(--accent2); }
+.carbon-compare-item .lbl { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.weekly-bar-chart { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 1.5rem; }
+.bar-chart-wrap { display: flex; align-items: flex-end; gap: 10px; height: 120px; margin-top: 1rem; }
+.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.bar { width: 100%; border-radius: 6px 6px 0 0; background: var(--surface2); transition: height 1s ease; min-height: 4px; }
+.bar.saved { background: linear-gradient(to top, var(--accent), rgba(200,240,96,0.4)); }
+.bar-label { font-size: 10px; color: var(--muted); font-family: var(--font-mono); }
+.carbon-research-note { margin-top: 1.5rem; padding: 1.5rem; background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; font-size: 0.9rem; line-height: 1.5; color: var(--text); border-left: 4px solid var(--accent); }
+.carbon-research-title { font-family: var(--font-display); font-weight: 700; color: var(--accent); margin-bottom: 0.5rem; }
+/* STUDY TAB */
+.study-panel { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; padding: 1.5rem; margin-bottom: 1rem; text-align: center; }
+.study-timer-display { font-family: var(--font-display); font-size: 4rem; font-weight: 800; color: var(--accent2); text-align: center; letter-spacing: -2px; margin: 1rem 0; }
+.study-status { text-align: center; font-size: 13px; color: var(--muted); font-family: var(--font-mono); text-transform: uppercase; letter-spacing: 1px; }
+.study-controls { display: flex; gap: 10px; justify-content: center; margin-top: 1rem; }
+.btn-icon { width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; cursor: pointer; border: none; transition: all 0.2s; }
+.btn-play { background: var(--accent); color: #0a0a0f; }
+.btn-play:hover { transform: scale(1.08); }
+.study-help-text { font-size: 13px; color: var(--muted); line-height: 1.5; margin-top: 1.5rem; }
+.upload-zone { border: 2px dashed var(--border); border-radius: 16px; padding: 2.5rem; text-align: center; cursor: pointer; transition: all 0.2s; margin-top: 1rem; }
+.upload-zone:hover { border-color: var(--accent2); background: rgba(96,212,240,0.04); }
+.upload-icon { font-size: 2.5rem; margin-bottom: 10px; }
+.upload-title { font-weight: 600; margin-bottom: 6px; }
+.upload-sub { font-size: 13px; color: var(--muted); }
+/* COMMUNITY TAB */
+.leaderboard { display: flex; flex-direction: column; gap: 8px; }
+.lb-item { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px; display: flex; align-items: center; gap:14px; transition: all 0.2s; }
+.lb-item:hover { border-color: var(--border); transform: translateX(4px); }
+.lb-item.me { border-color: var(--accent); background: rgba(200,240,96,0.05); }
+.lb-rank { font-family: var(--font-display); font-size: 1.3rem; font-weight: 800; width: 32px; text-align: center; }
+.rank-1 { color: #ffd700; }
+.rank-2 { color: #c0c0c0; }
+.rank-3 { color: #cd7f32; }
+.lb-avatar { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; color: #0a0a0f; }
+.lb-info { flex: 1; }
+.lb-name { font-weight: 600; font-size: 15px; }
+.lb-streak { font-size: 12px; color: var(--muted); margin-top: 2px; }
+.lb-points { font-family: var(--font-display); font-size: 1.4rem; font-weight: 800; color: var(--accent); }
+.lb-pts-label { font-size: 10px; color: var(--muted); text-align: right; }
+.activity-feed { display: flex; flex-direction: column; gap: 10px; margin-top: 1.5rem; }
+.activity-item { display: flex; align-items: flex-start; gap: 12px; font-size: 13px; color: var(--muted); line-height: 1.5; }
+.activity-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-top: 5px; flex-shrink: 0; }
+.activity-item strong { color: var(--text); }
+/* ── BLOCK OVERLAY ── */
+#block-overlay { display: none; position: fixed; inset: 0; background: rgba(10,10,15,0.96); z-index: 1000; align-items: center; justify-content: center; padding: 2rem; overflow-y: auto; }
+#block-overlay.active { display: flex; }
+.block-card { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 2.5rem; max-width: 480px; width: 100%; text-align: center; position: relative; }
+.block-icon { font-size: 3rem; margin-bottom: 1rem; }
+.block-title { font-family: var(--font-display); font-size: 1.8rem; font-weight: 800; margin-bottom: 0.5rem; }
+.block-sub { color: var(--muted); margin-bottom: 2rem; font-size: 0.95rem; line-height: 1.6; }
+.block-app-choices { display: flex; gap: 10px; justify-content: center; margin-bottom: 2rem; flex-wrap: wrap; }
+.app-badge { display: flex; align-items: center; gap: 6px; background: var(--surface2); border: 1px solid var(--border); padding: 8px 14px; border-radius: 100px; font-size: 13px; }
+/* QUESTION VIEW */
+#question-view { display: none; }
+#question-view.active { display: block; }
+.question-meta { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1.5rem; }
+.difficulty-badge { padding: 4px 12px; border-radius: 100px; font-size: 11px; font-family: var(--font-mono); letter-spacing: 1px; text-transform: uppercase; }
+.diff-easy { background: rgba(200,240,96,0.15); color: var(--accent); border: 1px solid rgba(200,240,96,0.3); }
+.diff-medium { background: rgba(96,212,240,0.15); color: var(--accent2); border: 1px solid rgba(96,212,240,0.3); }
+.diff-hard { background: rgba(240,96,128,0.15); color: var(--accent3); border: 1px solid rgba(240,96,128,0.3); }
+.q-timer { font-family: var(--font-mono); font-size: 1.6rem; font-weight: 500; color: var(--accent3); }
+.question-text { font-family: var(--font-display); font-size: 1.2rem; font-weight: 600; line-height: 1.5; margin-bottom: 1.5rem; }
+.choices { display: flex; flex-direction: column; gap: 10px; margin-bottom: 1.5rem; }
+.choice { padding: 14px 18px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface2); cursor: pointer; text-align: left; font-size: 14px; transition: all 0.2s; color: var(--text); }
+.choice:hover { border-color: var(--accent2); color: var(--accent2); }
+.choice.correct { border-color: var(--accent); background: rgba(200,240,96,0.1); color: var(--accent); }
+.choice.wrong { border-color: var(--accent3); background: rgba(240,96,128,0.1); color: var(--accent3); }
+/* LOCKOUT */
+#lockout-view { display: none; }
+#lockout-view.active { display: block; }
+.lockout-countdown { font-family: var(--font-display); font-size: 3.5rem; font-weight: 800; color: var(--accent3); margin: 1rem 0; letter-spacing: -2px; }
+/* FOCUS POINTS */
+.fp-display { display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 13px; color: var(--accent); }
+.fp-num { font-size: 1.2rem; font-weight: 500; }
+/* UPLOAD MODAL */
+#upload-modal { display: none; position: fixed; inset: 0; background: rgba(10,10,15,0.9); z-index: 2000; align-items: center; justify-content: center; padding: 2rem; }
+#upload-modal.active { display: flex; }
+.modal-card { background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 2rem; max-width: 480px; width: 100%; position: relative; }
+.modal-title { font-family: var(--font-display); font-size: 1.4rem; font-weight: 700; margin-bottom: 1.5rem; }
+.gen-questions-list { display: flex; flex-direction: column; gap: 8px; margin: 1rem 0; }
+.gen-q { padding: 12px 14px; background: var(--surface2); border-radius: 10px; font-size: 13px; color: var(--muted); border-left: 3px solid var(--accent2); }
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+@keyframes fadeUp { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:translateY(0); } }
+.fade-up { animation: fadeUp 0.5s ease forwards; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.spinner { animation: spin 1s linear infinite; display: inline-block; }
+</style>
+</head>
+<body>
+<!-- LANDING -->
+<div id="landing" class="page active">
+  <div class="glow-orb orb1"></div><div class="glow-orb orb2"></div>
+  <div class="landing-content fade-up">
+    <div class="logo-mark"><div class="logo-dot"></div>BrainTax</div>
+    <h1 class="hero">Make Focus<br><span>Your Best Habit.</span></h1>
+    <p class="hero-sub">Transform your screen time from isolated doomscrolling to a gamified, community-driven study system. Compete on focus points, monitor streaks, and lower your digital footprint.</p>
+    <div class="btn-group">
+      <button class="btn btn-primary" onclick="goTo('onboarding')">Get Started →</button>
+      <button class="btn btn-secondary" onclick="quickDemo()">See Demo</button>
+    </div>
+    <div class="stats-row">
+      <div class="stat"><div class="stat-num">2.4h</div><div class="stat-lbl">avg saved / day</div></div>
+      <div class="stat"><div class="stat-num">847g</div><div class="stat-lbl">CO₂ cut / week</div></div>
+      <div class="stat"><div class="stat-num">3.2×</div><div class="stat-lbl">focus increase</div></div>
+    </div>
+  </div>
+</div>
+<!-- ONBOARDING -->
+<div id="onboarding" class="page">
+  <div class="glow-orb orb1" style="opacity:0.07"></div>
+  <div class="onboard-card fade-up">
+    <div class="step-indicator">
+      <div class="step-dot active" id="dot0"></div><div class="step-dot" id="dot1"></div><div class="step-dot" id="dot2"></div><div class="step-dot" id="dot3"></div>
+    </div>
+    <div class="step active" id="step0">
+      <div class="step-label">Step 01</div><h2>What should we call you?</h2><p>Your identity on the BrainTax community leaderboard.</p>
+      <div class="form-group"><label class="form-label">USERNAME</label><input class="form-input" id="inp-username" placeholder="e.g. wanderer" /></div>
+      <div class="step-footer"><span></span><button class="btn btn-primary" onclick="nextStep(1)">Continue →</button></div>
+    </div>
+    <div class="step" id="step1">
+      <div class="step-label">Step 02</div><h2>Pick your interests</h2><p>We'll personalize study topics and stats to fit your style.</p>
+      <div class="chips" id="interest-chips">
+        <div class="chip" onclick="toggleChip(this)">🔬 Science</div><div class="chip" onclick="toggleChip(this)">📜 History</div><div class="chip" onclick="toggleChip(this)">🧮 Math</div><div class="chip" onclick="toggleChip(this)">💻 Tech</div>
+      </div>
+      <div class="step-footer"><button class="btn btn-secondary" onclick="nextStep(0)">← Back</button><button class="btn btn-primary" onclick="nextStep(2)">Continue →</button></div>
+    </div>
+    <div class="step" id="step2">
+      <div class="step-label">Step 03</div><h2>Set your daily limits</h2>
+      <div class="form-group">
+        <div class="range-val" id="app-limit-val">30 min / app</div><label class="form-label">RESTRICTED APP TIME LIMIT</label>
+        <input type="range" class="form-range" min="10" max="120" step="5" value="30" oninput="document.getElementById('app-limit-val').textContent=this.value+' min / app'">
+      </div>
+      <div class="form-group" style="margin-top:1.5rem">
+        <div class="range-val" id="study-limit-val">2 hours / day</div><label class="form-label">DAILY STUDY GOAL</label>
+        <input type="range" class="form-range" min="1" max="10" step="1" value="2" oninput="document.getElementById('study-limit-val').textContent=this.value+' hours / day'">
+      </div>
+      <div class="step-footer"><button class="btn btn-secondary" onclick="nextStep(1)">← Back</button><button class="btn btn-primary" onclick="nextStep(3)">Continue →</button></div>
+    </div>
+    <div class="step" id="step3">
+      <div class="step-label">Step 04</div><h2>Which apps distract you?</h2><p>These apps trigger BrainTax once your daily quota is exhausted.</p>
+      <div class="app-toggles" id="app-toggles">
+        <div class="app-toggle on" onclick="this.classList.toggle('on')"><span class="app-icon">📸</span><span class="app-name">Instagram</span><div class="toggle-dot"></div></div>
+        <div class="app-toggle on" onclick="this.classList.toggle('on')"><span class="app-icon">▶️</span><span class="app-name">YouTube</span><div class="toggle-dot"></div></div>
+        <div class="app-toggle on" onclick="this.classList.toggle('on')"><span class="app-icon">🎵</span><span class="app-name">TikTok</span><div class="toggle-dot"></div></div>
+        <div class="app-toggle" onclick="this.classList.toggle('on')"><span class="app-icon">🐦</span><span class="app-name">Twitter/X</span><div class="toggle-dot"></div></div>
+      </div>
+      <div class="step-footer"><button class="btn btn-secondary" onclick="nextStep(2)">← Back</button><button class="btn btn-primary" onclick="finishOnboarding()">Launch BrainTax 🚀</button></div>
+    </div>
+  </div>
+</div>
+<!-- DASHBOARD -->
+<div id="dashboard" class="page">
+  <div class="topbar">
+    <div class="topbar-logo">⚡ BrainTax</div>
+    <div class="topbar-user"><div class="fp-display">🔥 <span class="fp-num" id="fp-count">0</span> FP</div><div class="avatar" id="user-avatar">W</div><span id="user-name-display">wanderer</span></div>
+  </div>
+  <div class="nav-tabs">
+    <div class="nav-tab active" onclick="switchTab('overview', this)">📊 Overview</div>
+    <div class="nav-tab" onclick="switchTab('study', this)">📚 Study Timer</div>
+    <div class="nav-tab" onclick="switchTab('community', this)">👥 Community</div>
+    <div class="nav-tab" onclick="switchTab('carbon', this)">🌿 Carbon</div>
+  </div>
+  <div class="dash-content">
+    <!-- OVERVIEW -->
+    <div class="tab-panel active" id="tab-overview">
+      <div class="overview-grid">
+        <div class="stat-card"><div class="stat-card-label">⚡ Focus Points</div><div class="stat-card-value text-accent" id="fp-big">0</div><div class="stat-card-sub">from studying</div></div>
+        <div class="stat-card"><div class="stat-card-label">🔥 Streak</div><div class="stat-card-value text-accent2" id="streak-big">3</div><div class="stat-card-sub">study days in a row</div></div>
+        <div class="stat-card"><div class="stat-card-label">📚 Study Time</div><div class="stat-card-value text-accent3" id="study-time-big">0m</div><div class="stat-card-sub">goal: 120m today</div></div>
+      </div>
+      <div class="section-title">📱 App Usage Today</div>
+      <div class="app-usage-list">
+        <div class="app-usage-item"><div class="app-usage-icon">📸</div><div class="app-usage-info"><div class="app-usage-name">Instagram</div><div class="app-usage-bar-wrap"><div class="app-usage-bar" style="width:100%;background:linear-gradient(90deg,var(--accent3),rgba(240,96,128,0.4))"></div></div></div><div class="app-usage-time">30m / 30m</div></div>
+        <div class="app-usage-item"><div class="app-usage-icon">▶️</div><div class="app-usage-info"><div class="app-usage-name">YouTube</div><div class="app-usage-bar-wrap"><div class="app-usage-bar" style="width:40%;background:linear-gradient(90deg,var(--accent2),rgba(96,212,240,0.4))"></div></div></div><div class="app-usage-time">12m / 30m</div></div>
+      </div>
+      <div style="margin-top:1.5rem"><button class="btn btn-secondary" style="width:100%" onclick="triggerBlock()">🔒 Simulate App Block (Instagram limit reached)</button></div>
+    </div>
+    <!-- STUDY -->
+    <div class="tab-panel" id="tab-study">
+      <div class="study-panel">
+        <div class="section-title">⏱ Study Timer</div>
+        <div class="study-timer-display" id="study-clock">00:00:00</div>
+        <div class="study-status" id="study-status">NOT STARTED</div>
+        <div class="study-controls">
+          <button class="btn-icon btn-play" id="study-play-btn" onclick="toggleStudyTimer()">▶</button>
+        </div>
+        <div class="study-help-text">
+          <strong>Note:</strong> While this timer is running, you cannot navigate away from the app. 
+          Pausing the timer simulates you leaving BrainTax to check your other apps.
+        </div>
+        <div style="text-align:center;margin-top:1rem;font-size:13px;color:var(--muted)">Goal: <span style="color:var(--accent2)">2 hours</span> today</div>
+      </div>
+    </div>
+    <!-- COMMUNITY -->
+    <div class="tab-panel" id="tab-community">
+      <div class="section-title">🏆 Leaderboard — Top Streaks</div>
+      <div class="leaderboard" id="leaderboard"></div>
+      <div class="section-title" style="margin-top:2rem">📡 Friend Activity</div>
+      <div class="activity-feed" id="activity-feed"></div>
+    </div>
+    <!-- CARBON -->
+    <div class="tab-panel" id="tab-carbon">
+      <div class="carbon-hero">
+        <div style="font-size:13px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:1.5px;font-family:var(--font-mono)">CO₂ saved this week</div>
+        <div class="carbon-num">312g</div><div class="carbon-unit">grams of CO₂ equivalent</div>
+        <div class="carbon-compare">
+          <div class="carbon-compare-item"><div class="val">1.2 km</div><div class="lbl">car ride avoided</div></div>
+          <div class="carbon-compare-item"><div class="val">3 trees</div><div class="lbl">hours of absorption</div></div>
+        </div>
+      </div>
+      <div class="carbon-research-note">
+        <div class="carbon-research-title">Understanding AI Emissions vs Humans</div>
+        A recent comparative analysis on greenhouse gas emissions reveals that AI systems (like ChatGPT, DALL-E2, etc.) emit between <strong>130 and 1500 times less CO₂e</strong> per page of text generated compared to human writers. For illustrations, AI systems emit between 310 and 2900 times less CO₂e per image than humans. Your switch from mindless scrolling to an AI-assisted focused ecosystem represents a measurable decrease in overall emissions footprint while maximizing your productivity!
+      </div>
+      <div class="weekly-bar-chart" style="margin-top: 1.5rem">
+        <div class="section-title">📅 Weekly Saving Progress</div>
+        <div class="bar-chart-wrap" id="bar-chart"></div>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- BLOCK OVERLAY -->
+<div id="block-overlay">
+  <div class="block-card fade-up">
+    <div id="block-default-view">
+      <div class="block-icon">🔒</div>
+      <div class="block-title">Time's up, <span id="block-username">wanderer</span>.</div>
+      <p class="block-sub">Your daily quota for restricted apps is exhausted. You must upload notes related to your study session and test your knowledge to continue.</p>
+      <div class="block-app-choices"><div class="app-badge">📸 Instagram blocked</div></div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="openUploadFromBlock()">📄 Upload Notes & Test Knowledge</button>
+        <button class="btn btn-secondary" style="width:100%;justify-content:center" onclick="resumeStudyFromBlock()">📚 Go Back to Studying</button>
+      </div>
+    </div>
+    <!-- QUESTION VIEW -->
+    <div id="question-view">
+      <div class="question-meta"><div class="difficulty-badge diff-easy" id="q-diff-badge">EASY</div><div class="q-timer" id="q-timer">30s</div></div>
+      <div class="question-text" id="q-text">Loading question...</div>
+      <div class="choices" id="q-choices"></div>
+      <div id="q-feedback" style="font-size:14px;min-height:24px;text-align:center;margin-top:10px"></div>
+    </div>
+    <!-- LOCKOUT VIEW -->
+    <div id="lockout-view">
+      <div class="block-icon">⛔</div>
+      <div class="block-title">Unproductive Session.</div>
+      <p class="block-sub">You failed the knowledge check. You're locked out for 20 minutes to focus better.</p>
+      <div class="lockout-countdown" id="lockout-timer">20:00</div>
+      <button class="btn btn-secondary" style="width:100%;justify-content:center;margin-top:1rem" onclick="resumeStudyFromBlock()">📚 Resume Studying Now</button>
+    </div>
+  </div>
+</div>
+<!-- UPLOAD MODAL -->
+<div id="upload-modal">
+  <div class="modal-card fade-up">
+    <div id="upload-default">
+      <div class="modal-title">📎 Upload Study Material</div>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:1.5rem">We'll analyse your PDF and generate personalised questions to test your retention and unlock app usage.</p>
+      <input type="file" id="file-input" accept=".pdf,.txt" style="display:none" onchange="handleFileUpload(this)">
+      <div class="upload-zone" onclick="document.getElementById('file-input').click()">
+        <div class="upload-icon">📄</div><div class="upload-title" id="upload-zone-title">Click to select a PDF</div><div class="upload-sub">or drag and drop here</div>
+      </div>
+      <div style="display:flex;gap:10px;margin-top:1rem">
+        <button class="btn btn-secondary" style="flex:1;justify-content:center" onclick="closeUploadModal()">Cancel</button>
+        <button class="btn btn-primary" style="flex:1;justify-content:center" id="generate-btn" onclick="generateQuestions()" disabled>Generate Questions →</button>
+      </div>
+    </div>
+    <div id="upload-generating" style="display:none;text-align:center;padding:1rem 0">
+      <div style="font-size:2rem;margin-bottom:1rem" class="spinner">⚙️</div>
+      <div style="font-family:var(--font-display);font-size:1.2rem;font-weight:700">Analysing your notes...</div>
+      <div style="color:var(--muted);font-size:13px;margin-top:6px">Generating questions with AI to prove productivity</div>
+    </div>
+    <div id="upload-done" style="display:none">
+      <div class="modal-title">✅ Questions Generated!</div>
+      <p style="color:var(--muted);font-size:14px;margin-bottom:1rem">Answer correctly to build focus points and unlock apps.</p>
+      <div class="gen-questions-list" id="gen-q-list"></div>
+      <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:1.5rem" onclick="startGeneratedQuestions()">Answer Now 🧠</button>
+      <button class="btn btn-secondary" style="width:100%;justify-content:center;margin-top:10px" onclick="closeUploadModal()">Save for Later</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let state = { username: 'wanderer', focusPoints: 0, streak: 3, studyRunning: false, studySeconds: 0, studyInterval: null, 
+  currentStep: 0, genQIndex: 0, qTimerInterval: null, qTimeLeft: 30, lockoutInterval: null, lockoutSeconds: 1200, 
+  generatedQuestions: [], fromBlock: false, earnedPointsToday: false };
+
+function goTo(pageId) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById(pageId).classList.add('active');
+}
+function quickDemo() { finishOnboarding(true); }
+function toggleChip(el) { el.classList.toggle('selected'); }
+function nextStep(to) {
+  const from = state.currentStep;
+  document.getElementById('step' + from).classList.remove('active');
+  document.getElementById('dot' + from).classList.remove('active');
+  document.getElementById('dot' + from).classList.add('done');
+  document.getElementById('step' + to).classList.add('active');
+  document.getElementById('dot' + to).classList.add('active');
+  state.currentStep = to;
+}
+function finishOnboarding(demo = false) {
+  const uname = demo ? 'wanderer' : (document.getElementById('inp-username').value || 'wanderer');
+  state.username = uname;
+  document.getElementById('user-name-display').textContent = uname;
+  document.getElementById('user-avatar').textContent = uname[0].toUpperCase();
+  document.getElementById('block-username').textContent = uname;
+  goTo('dashboard');
+  buildLeaderboard();
+  buildActivityFeed();
+  buildBarChart();
+  document.getElementById('block-overlay').classList.remove('active');
+}
+function switchTab(name, el) {
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + name).classList.add('active');
+  el.classList.add('active');
+}
+function toggleStudyTimer() {
+  if (state.studyRunning) {
+    clearInterval(state.studyInterval);
+    state.studyRunning = false;
+    document.getElementById('study-play-btn').textContent = '▶';
+    document.getElementById('study-status').textContent = 'PAUSED (App access allowed)';
+  } else {
+    state.studyRunning = true;
+    document.getElementById('study-play-btn').textContent = '⏸';
+    document.getElementById('study-status').textContent = 'STUDYING... (Apps blocked)';
+    state.studyInterval = setInterval(() => {
+      state.studySeconds++;
+      updateStudyClock();
+    }, 1000);
+  }
+}
+function updateStudyClock() {
+  const h = Math.floor(state.studySeconds / 3600);
+  const m = Math.floor((state.studySeconds % 3600) / 60);
+  const s = state.studySeconds % 60;
+  const fmt = v => String(v).padStart(2, '0');
+  document.getElementById('study-clock').textContent = `${fmt(h)}:${fmt(m)}:${fmt(s)}`;
+  document.getElementById('study-time-big').textContent = Math.floor(state.studySeconds / 60) + 'm';
+}
+function triggerBlock() {
+  document.getElementById('block-overlay').classList.add('active');
+  showBlockDefault();
+}
+function showBlockDefault() {
+  document.getElementById('block-default-view').style.display = 'block';
+  document.getElementById('question-view').classList.remove('active');
+  document.getElementById('lockout-view').classList.remove('active');
+}
+function dismissBlock() { document.getElementById('block-overlay').classList.remove('active'); clearInterval(state.qTimerInterval); clearInterval(state.lockoutInterval); showBlockDefault(); }
+function resumeStudyFromBlock() {
+  dismissBlock();
+  switchTab('study', document.querySelectorAll('.nav-tab')[1]);
+  if (!state.studyRunning) toggleStudyTimer();
+}
+function openUploadModal() { state.fromBlock = false; resetUploadModal(); document.getElementById('upload-modal').classList.add('active'); }
+function openUploadFromBlock() { state.fromBlock = true; resetUploadModal(); document.getElementById('upload-modal').classList.add('active'); }
+function closeUploadModal() { document.getElementById('upload-modal').classList.remove('active'); }
+function resetUploadModal() {
+  document.getElementById('upload-default').style.display = 'block';
+  document.getElementById('upload-generating').style.display = 'none';
+  document.getElementById('upload-done').style.display = 'none';
+  document.getElementById('generate-btn').disabled = true;
+  document.getElementById('upload-zone-title').textContent = 'Click to select a PDF';
+}
+function handleFileUpload(input) {
+  if (input.files.length > 0) { document.getElementById('upload-zone-title').textContent = '📄 ' + input.files[0].name; document.getElementById('generate-btn').disabled = false; }
+}
+async function generateQuestions() {
+  document.getElementById('upload-default').style.display = 'none';
+  document.getElementById('upload-generating').style.display = 'block';
+  setTimeout(() => {
+    state.generatedQuestions = [
+      { text: "What key concept was covered on page 2 of your notes?", choices: ["Cognitive Dissonance","Confirmation Bias","Operant Conditioning","Synaptic Plasticity"], answer: 2, difficulty: "medium" }
+    ];
+    document.getElementById('upload-generating').style.display = 'none';
+    document.getElementById('upload-done').style.display = 'block';
+    const listEl = document.getElementById('gen-q-list');
+    listEl.innerHTML = '';
+    state.generatedQuestions.forEach(q => { const d = document.createElement('div'); d.className = 'gen-q'; d.textContent = q.text; listEl.appendChild(d); });
+  }, 1500);
+}
+function startGeneratedQuestions() {
+  closeUploadModal();
+  if (!document.getElementById('block-overlay').classList.contains('active')) document.getElementById('block-overlay').classList.add('active');
+  state.genQIndex = 0; showGenQuestion(state.generatedQuestions[0]);
+}
+function showGenQuestion(q) {
+  document.getElementById('block-default-view').style.display = 'none';
+  document.getElementById('lockout-view').classList.remove('active');
+  document.getElementById('question-view').classList.add('active');
+  const badge = document.getElementById('q-diff-badge');
+  badge.textContent = q.difficulty.toUpperCase(); badge.className = 'difficulty-badge diff-' + q.difficulty;
+  document.getElementById('q-text').textContent = q.text;
+  document.getElementById('q-feedback').textContent = '';
+  const choicesEl = document.getElementById('q-choices'); choicesEl.innerHTML = '';
+  q.choices.forEach((c, i) => { const btn = document.createElement('button'); btn.className = 'choice'; btn.textContent = c; btn.onclick = () => answerGenQuestion(i, q.answer, q); choicesEl.appendChild(btn); });
+  state.qTimeLeft = 30; document.getElementById('q-timer').textContent = '30s'; clearInterval(state.qTimerInterval);
+  state.qTimerInterval = setInterval(() => { state.qTimeLeft--; document.getElementById('q-timer').textContent = state.qTimeLeft + 's'; if (state.qTimeLeft <= 0) { clearInterval(state.qTimerInterval); answerGenQuestion(-1, q.answer, q); } }, 1000);
+}
+function answerGenQuestion(chosen, correct, q) {
+  clearInterval(state.qTimerInterval);
+  document.querySelectorAll('.choice').forEach((b, i) => {
+    if (i === correct) b.classList.add('correct');
+    if (i === chosen && chosen !== correct) b.classList.add('wrong');
+    b.onclick = null;
+  });
+  if (chosen === correct) {
+    const gained = 50; state.focusPoints += gained;
+    document.getElementById('fp-count').textContent = state.focusPoints; document.getElementById('fp-big').textContent = state.focusPoints;
+    document.getElementById('q-feedback').innerHTML = `<span style="color:var(--accent)">✓ Correct! Productive study session verified. +${gained} Focus Points.</span>`;
+    setTimeout(() => {
+      state.genQIndex++;
+      if(state.genQIndex < state.generatedQuestions.length) { showGenQuestion(state.generatedQuestions[state.genQIndex]); } 
+      else {
+        document.getElementById('q-feedback').innerHTML = `<span style="color:var(--accent)">🎉 All done! Progress saved. App access unlocked for 15 mins.</span>`;
+        if(!state.earnedPointsToday) { state.streak++; state.earnedPointsToday = true; document.getElementById('streak-big').textContent = state.streak; buildLeaderboard(); }
+        setTimeout(() => { dismissBlock(); }, 2000);
+      }
+    }, 1500);
+  } else {
+    document.getElementById('q-feedback').innerHTML = `<span style="color:var(--accent3)">✗ Wrong answer. Study session productivity is low. Wait before trying again.</span>`;
+    setTimeout(() => {
+        document.getElementById('question-view').classList.remove('active'); document.getElementById('lockout-view').classList.add('active');
+        state.lockoutSeconds = 1200; updateLockoutDisplay(); clearInterval(state.lockoutInterval);
+        state.lockoutInterval = setInterval(() => { state.lockoutSeconds--; updateLockoutDisplay(); if (state.lockoutSeconds <= 0) { clearInterval(state.lockoutInterval); dismissBlock(); } }, 1000);
+    }, 2000);
+  }
+}
+function updateLockoutDisplay() { document.getElementById('lockout-timer').textContent = String(Math.floor(state.lockoutSeconds/60)).padStart(2,'0')+':'+String(state.lockoutSeconds%60).padStart(2,'0'); }
+function buildLeaderboard() {
+  const users = [
+    { name: 'nova_mind', points: 1840, streak: 14, color: '#c8f060' }, { name: 'deep.focus', points: 1620, streak: 11, color: '#60d4f0' },
+    { name: 'zen.coder', points: 1390, streak: 9, color: '#f0c860' }, { name: state.username, points: state.focusPoints + 980, streak: state.streak, color: '#f06080', isMe: true },
+    { name: 'mindful.r', points: 720, streak: 6, color: '#a060f0' }, { name: 'axel.reads', points: 540, streak: 4, color: '#60f0a0' }
+  ].sort((a,b) => { if(b.streak !== a.streak) return b.streak - a.streak; return b.points - a.points; });
+  const lb = document.getElementById('leaderboard'); lb.innerHTML = '';
+  users.forEach((u, i) => {
+    const div = document.createElement('div'); div.className = 'lb-item' + (u.isMe ? ' me' : '');
+    div.innerHTML = `<div class="lb-rank ${['rank-1','rank-2','rank-3','','',''][i]}">${i<3?['🥇','🥈','🥉'][i]:i+1}</div>
+      <div class="lb-avatar" style="background:${u.color}">${u.name[0].toUpperCase()}</div>
+      <div class="lb-info"><div class="lb-name">${u.name}${u.isMe?' (you)':''}</div><div class="lb-streak">🔥 ${u.streak} day streak</div></div>
+      <div><div class="lb-points">${u.points.toLocaleString()}</div><div class="lb-pts-label">Focus Points</div></div>`;
+    lb.appendChild(div);
+  });
+}
+function buildActivityFeed() {
+  const activities = [
+    { user: 'nova_mind', action: 'uploaded CS notes & maintained streak', time: '2m ago', emoji: '🔥' },
+    { user: 'deep.focus', action: 'completed a 2-hour deep study session', time: '18m ago', emoji: '📚' },
+    { user: 'zen.coder', action: 'hit a 9-day streak — highest in group!', time: '1h ago', emoji: '🎯' },
+    { user: 'mindful.r', action: 'reduced screen time by 45g CO₂e today', time: '2h ago', emoji: '🌿' },
+  ];
+  const feed = document.getElementById('activity-feed'); feed.innerHTML = '';
+  activities.forEach(a => {
+    const div = document.createElement('div'); div.className = 'activity-item';
+    div.innerHTML = `<div class="activity-dot"></div><div>${a.emoji} <strong>${a.user}</strong> ${a.action} <span style="color:var(--muted);font-size:11px">· ${a.time}</span></div>`; feed.appendChild(div);
+  });
+}
+function buildBarChart() {
+  const chart = document.getElementById('bar-chart'); chart.innerHTML = '';
+  const saved = [45, 80, 30, 120, 95, 60, 40]; const max = Math.max(...saved);
+  ['M','T','W','T','F','S','S'].forEach((d, i) => {
+    const col = document.createElement('div'); col.className = 'bar-col';
+    col.innerHTML = `<div class="bar saved" style="height:${(saved[i]/max)*100}%"></div><div class="bar-label">${d}</div>`; chart.appendChild(col);
+  });
+}
+window.addEventListener('load', () => { document.getElementById('block-overlay').classList.remove('active'); });
+</script>
+</body>
+</html>
